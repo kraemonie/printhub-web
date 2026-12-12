@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintCalc</title>
+<style>
+  :root { --page:#f2f7fd; --card:#fff; --input:#f7faff; --accent:#2563eb; --cyan:#1e40af; --green:#15805c;
+    --orange:#9e621c; --red:#b93542; --text:#1a2b49; --dim:#5b708f; --line:#d8e4f5; --light:#e5f0ff; --navy:#172f59; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px "Segoe UI", system-ui, sans-serif; color:var(--text); background:var(--page); }
+  h1,h2,h3 { margin:0; }
+  button { font:inherit; font-weight:600; border:0; border-radius:10px; padding:11px 18px; cursor:pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .primary { background:var(--accent); color:#fff; } .primary:hover { background:#1d4fd8; }
+  .soft { background:var(--light); color:var(--text); } .soft:hover { background:#d6e7ff; }
+  .orange { background:var(--orange); color:#fff; } .danger { background:var(--red); color:#fff; }
+  input, select { font:inherit; width:100%; height:44px; padding:0 12px; border:1px solid var(--line); border-radius:8px; background:var(--input); color:var(--text); }
+  label.cap { display:block; color:var(--dim); font-size:13px; margin:14px 0 6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px; }
+  .card > h2 { font-size:18px; margin-bottom:16px; }
+  [hidden] { display:none !important; }
+
+  /* login */
+  #login { min-height:100vh; display:grid; place-items:center; padding:24px; }
+  .shell { display:grid; grid-template-columns:440px 1fr; width:min(1000px,100%); background:#fff; border:1px solid var(--line); border-radius:24px; overflow:hidden; }
+  .brand { color:#fff; padding:34px 36px 44px; display:flex; flex-direction:column; gap:24px;
+    background:radial-gradient(circle at 95% 10%, rgba(59,130,246,.6), transparent 70%), radial-gradient(circle at 5% 90%, rgba(96,165,250,.43), transparent 70%), var(--navy); }
+  .glass { flex:1; border-radius:22px; border:1.2px solid rgba(255,255,255,.37); background:linear-gradient(rgba(255,255,255,.27), rgba(255,255,255,.14) 45%); display:grid; place-items:center; padding:24px; min-height:220px; }
+  .brand .head { font-size:38px; font-weight:700; line-height:1.2; }
+  .brand p { color:#c1d8fa; font-size:15px; margin:14px 0 0; }
+  .form { padding:44px 48px; }
+  .form h1 { font-size:20px; } .form .sub { color:var(--dim); margin:8px 0 18px; }
+  .err { color:var(--red); background:#fef2f2; border-radius:8px; padding:8px 10px; margin:12px 0 0; }
+  .stub { margin-top:20px; background:var(--light); border-radius:14px; padding:26px 18px 14px; position:relative; font-size:12px; }
+  .stub::before { content:""; position:absolute; left:16px; right:16px; top:10px; border-top:1.2px dashed #add3ff; }
+  .stub td:first-child { width:70px; }
+  .lockup { display:flex; align-items:center; gap:12px; } .lockup b { font-size:25px; display:block; } .lockup small { font-weight:700; font-size:10px; color:var(--dim); }
+  .brand .lockup small { color:#c1d8fa; }
+
+  /* app */
+  .top { display:flex; align-items:center; gap:28px; background:#fff; border-bottom:1px solid var(--line); padding:16px 24px; }
+  .top .role { margin-left:auto; font-weight:700; color:var(--accent); }
+  .top .date { color:var(--dim); font-size:12px; }
+  .cashier { display:grid; grid-template-columns:1fr 350px; gap:20px; padding:24px; }
+  .stack { display:flex; flex-direction:column; gap:20px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .choice { background:var(--input); border:1.5px solid var(--line); color:var(--text); font-weight:400; line-height:1.4; }
+  .choice[aria-pressed=true] { background:var(--light); border:2px solid var(--accent); color:var(--accent); }
+  .qty { display:flex; align-items:center; gap:10px; margin:14px 0 18px; }
+  .qty input { text-align:center; } .qty button { width:42px; height:42px; padding:0; flex:none; }
+  .qty .unit { font-weight:700; font-size:16px; color:var(--accent); white-space:nowrap; }
+  .pay { background:var(--navy); border:0; color:#fff; } .pay > h2 { color:#c1d8fa; }
+  .pay .total { font-size:27px; font-weight:700; } .pay label.cap { color:#c1d8fa; }
+  .pay input { background:#fff; }
+  .pay .btns { display:grid; gap:10px; margin-top:18px; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:var(--input); color:var(--dim); font-size:12px; text-align:left; padding:10px; }
+  td { padding:10px; border-bottom:1px solid var(--input); }
+  th.r, td.r { text-align:right; }
+  tbody tr { cursor:pointer; } tbody tr.sel { background:var(--light); }
+  .empty { text-align:center; color:var(--dim); padding:40px 10px; } .empty b { display:block; font-size:14px; margin-bottom:4px; }
+  .sum { font-weight:700; font-size:18px; color:var(--accent); margin-top:14px; }
+  .tabs { display:flex; gap:6px; padding:16px 24px 0; }
+  .tabs button { background:transparent; padding:12px 24px; border-radius:14px; color:var(--text); }
+  .tabs button[aria-selected=true] { background:var(--light); }
+  .admin { display:grid; grid-template-columns:1fr 1fr; gap:15px; padding:20px; }
+  .stock { display:flex; justify-content:space-between; align-items:center; background:var(--input); border:1px solid var(--line); border-radius:12px; padding:18px; margin-top:10px; font-size:14px; }
+  .stock b { font-size:23px; }
+  .legend { color:var(--dim); font-size:12px; margin-top:20px; }
+  .ok { color:var(--green); } .low { color:var(--orange); } .crit { color:var(--red); }
+  .price h3 { color:var(--accent); font-size:16px; margin:14px 0 8px; }
+  .sales { padding:15px; } .sales .bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sales .foot { display:flex; justify-content:flex-end; align-items:center; gap:20px; margin-top:10px; }
+
+  /* dialogs */
+  dialog { border:0; border-radius:14px; padding:18px; background:var(--page); max-width:min(480px,95vw); }
+  dialog::backdrop { background:rgba(15,30,60,.45); }
+  .paper { background:#fff; border:1px solid #c8ccd2; border-width:1px 2px 3px 1px; padding:16px 22px 24px; text-align:center; }
+  .paper pre { text-align:left; font:13px monospace; color:#202020; margin:14px 0 0; }
+  .msg { min-width:280px; } .msg p { margin:4px 0 16px; } .msg .row { display:flex; gap:10px; justify-content:flex-end; }
+
+  @media (max-width:860px) { .shell, .cashier, .admin { grid-template-columns:1fr; } .brand { display:none; } .form { padding:28px; } }
+  @media (max-width:600px) {
+    #login { padding:12px; place-items:start center; } .form { padding:22px 18px; }
+    .top { gap:10px; padding:10px 12px; } .top .date { display:none; } .top .lockup svg { width:36px; height:36px; }
+    .top .lockup b { font-size:20px; } .top .role { font-size:12px; text-align:right; } .top .logout { padding:9px 12px; }
+    .cashier, .admin { padding:12px; gap:12px; } .stack { gap:12px; } .card { padding:16px; }
+    .qty { flex-wrap:wrap; } .qty input { flex:1; min-width:0; } .qty .unit { width:100%; text-align:right; }
+    .card:has(table) { overflow-x:auto; } th, td { padding:8px 6px; font-size:13px; }
+    .tabs { padding:12px 12px 0; overflow-x:auto; } .tabs button { white-space:nowrap; padding:10px 14px; }
+    .sales { padding:12px; } .sales .bar h2 { font-size:19px !important; } .sales .foot { flex-wrap:wrap; justify-content:space-between; gap:10px; }
+    .sales .foot button { width:100%; }
+    dialog { padding:12px; } .paper { padding:12px 8px 16px; } .paper pre { font-size:min(13px, 2.9vw); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="8" fill="#2563eb"/>
+    <path d="M21 11H37L47 21V49Q47 53 43 53H21Q17 53 17 49V15Q17 11 21 11Z" fill="#fff"/>
+    <path d="M37 11L47 21H40Q37 21 37 18Z" fill="#b6d7ff"/>
+    <g fill="#2563eb"><rect x="23" y="27" width="18" height="3" rx="1.5"/><rect x="23" y="33" width="12" height="3" rx="1.5"/>
+    <rect x="23" y="40" width="7" height="4" rx="1"/><rect x="33" y="40" width="7" height="4" rx="1"/><rect x="23" y="46" width="7" height="4" rx="1"/><rect x="33" y="46" width="7" height="4" rx="1"/></g>
+  </symbol>
+</svg>
+
+<!-- LOGIN -->
+<section id="login">
+  <div class="shell">
+    <div class="brand">
+      <div class="lockup"><svg width="48" height="48" role="img" aria-label="PrintCalc logo"><use href="#logo"/></svg><div><b>PrintCalc</b><small>Printing made simple</small></div></div>
+      <div class="glass">
+        <svg viewBox="0 0 220 160" width="100%" style="max-width:300px" role="img" aria-label="PrintCalc stationery illustration">
+          <rect x="40" y="22" width="110" height="120" rx="6" fill="#74a8ea" transform="rotate(-6 95 82)"/>
+          <g transform="rotate(4 120 80)"><rect x="66" y="14" width="120" height="122" rx="6" fill="#f7faff"/>
+          <text x="76" y="38" textLength="100" lengthAdjust="spacingAndGlyphs" font-size="11" font-weight="700" fill="#1a2b49">A good day, on paper.</text>
+          <rect x="76" y="50" width="90" height="4" rx="2" fill="#d8e4f5"/><rect x="76" y="60" width="70" height="4" rx="2" fill="#d8e4f5"/><rect x="76" y="70" width="84" height="4" rx="2" fill="#d8e4f5"/>
+          <rect x="76" y="94" width="96" height="22" rx="3" fill="#e5f0ff"/><text x="80" y="109" textLength="88" lengthAdjust="spacingAndGlyphs" font-size="9" font-weight="700" fill="#2563eb">PRINT. COUNT. DONE.</text></g>
+          <use href="#logo" x="30" y="108" width="40" height="40"/>
+        </svg>
+      </div>
+      <div><div class="head">Good prints.<br>Great business.</div><p>A little less paperwork.<br>A little more room to create.</p></div>
+    </div>
+    <form class="form" id="loginForm" autocomplete="off">
+      <h1>PrintCalc: Automated Billing and Inventory System for Printing Services</h1>
+      <p class="sub">Log in to your PrintCalc workspace.</p>
+      <label class="cap" for="user">Username</label><input id="user">
+      <label class="cap" for="pass">Password</label><input id="pass" type="password">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--dim)"><input type="checkbox" id="showPass" style="width:16px;height:16px"> Show password</label>
+      <p class="err" id="loginErr" role="alert" hidden>Invalid username or password</p>
+      <button class="primary" style="width:100%;height:46px;margin-top:20px">Log in</button>
+      <div class="stub"><b>Demo accounts</b>
+        <table style="margin-top:8px"><tr><td style="padding:0;border:0">Admin</td><td style="padding:0;border:0">admin / admin123</td></tr>
+        <tr><td style="padding:0;border:0">Cashier</td><td style="padding:0;border:0">cashier / cashier123</td></tr></table></div>
+    </form>
+  </div>
+</section>
+
+<!-- shared top bar is cloned into each workspace -->
+<template id="topbar">
+  <header class="top">
+    <div class="lockup"><svg width="44" height="44" aria-hidden="true"><use href="#logo"/></svg><div><b>PrintCalc</b><small>Printing made simple</small></div></div>
+    <span class="role"></span><span class="date"></span><button class="soft logout">Logout</button>
+  </header>
+</template>
+
+<!-- CASHIER -->
+<section id="cashier" hidden>
+  <div class="cashier">
+    <div class="stack">
+      <div class="card">
+        <h2>Add a printing service</h2>
+        <div class="grid2" id="services"></div>
+        <label class="cap"><b>Paper size</b></label>
+        <div class="grid3" id="papers"></div>
+        <div class="qty">
+          <b style="color:var(--dim)">Pages</b>
+          <button class="soft" id="minus" aria-label="Decrease pages">-</button>
+          <input id="pages" value="1" inputmode="numeric" aria-label="Number of pages">
+          <button class="primary" id="plus" aria-label="Increase pages">+</button>
+          <span class="unit" id="unit"></span>
+        </div>
+        <button class="primary" id="addItem" style="width:100%;height:44px">Add to order</button>
+      </div>
+      <div class="card">
+        <h2>Current order</h2>
+        <table><thead><tr><th>Service</th><th>Paper</th><th>Qty</th><th class="r">Subtotal</th></tr></thead><tbody id="orderRows"></tbody></table>
+        <div style="text-align:right;margin-top:12px"><button class="soft" id="removeItem">Remove selected</button></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card pay">
+        <h2>Payment</h2>
+        <div class="total" id="orderTotal">Total: Php 0.00</div>
+        <label class="cap" for="cash">Cash received (Php)</label><input id="cash" inputmode="decimal" aria-label="Cash received in pesos">
+        <div class="btns"><button class="primary" id="checkout" style="height:46px">Complete payment</button><button class="soft" id="clearOrder">Clear order</button></div>
+      </div>
+      <div class="card">
+        <h2>Today's sales</h2>
+        <table><thead><tr><th>Time</th><th>Service</th><th>Paper</th><th class="r">Total</th></tr></thead><tbody id="cashierSales"></tbody></table>
+        <div class="sum" id="cashierTotal">Total: Php 0.00</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section id="admin" hidden>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="inv">Inventory</button>
+    <button role="tab" aria-selected="false" data-tab="add">Add Stock</button>
+    <button role="tab" aria-selected="false" data-tab="sales">Sales Today</button>
+  </div>
+  <div class="admin" data-panel="inv">
+    <div class="card">
+      <h2 style="font-size:20px;margin:0">Paper inventory</h2>
+      <p style="color:var(--dim);margin:6px 0 14px">Sheets available for your next order</p>
+      <div id="stockRows"></div>
+      <p class="legend">Stock levels &nbsp;<span class="ok">Healthy: over 200</span><br>Low: 51-200 &nbsp;/&nbsp; Critical: 50 or fewer</p>
+    </div>
+    <div class="card price"></div>
+  </div>
+  <div class="admin" data-panel="add" hidden>
+    <div class="card">
+      <h2 style="font-size:20px;margin:0">Restock paper</h2>
+      <p style="color:var(--dim);margin:6px 0 0">Keep your print station ready to go.</p>
+      <label class="cap" for="restockPaper">Paper Size</label>
+      <select id="restockPaper"><option>Short</option><option>A4</option><option>Long</option></select>
+      <label class="cap" for="restockQty">Quantity</label><input id="restockQty" inputmode="numeric">
+      <button class="primary" id="addPaper" style="width:100%;margin-top:20px">Add Paper</button>
+      <label class="cap" for="setQty" style="margin-top:24px">Or set the exact count</label><input id="setQty" inputmode="numeric">
+      <button class="soft" id="setPaper" style="width:100%;margin-top:10px">Set count</button>
+    </div>
+    <div class="card price"></div>
+  </div>
+  <div class="sales" data-panel="sales" hidden>
+    <div class="bar"><h2 style="font-size:23px">Today's sales</h2><button class="orange" id="csv">Save CSV Report</button></div>
+    <div class="card"><table><thead><tr><th>#</th><th>Time</th><th>Service</th><th>Paper</th><th>Qty</th><th class="r">Total (Php)</th></tr></thead><tbody id="adminSales"></tbody></table></div>
+    <div class="foot"><button class="danger" id="deleteSale">Delete selected sale</button><b style="color:var(--dim)" id="adminCount">Transactions: 0</b><b class="ok" style="font-size:16px" id="adminTotal">Total: Php 0.00</b></div>
+  </div>
+</section>
+
+<dialog id="msgBox" class="msg"><h3 id="msgTitle"></h3><p id="msgText"></p><div class="row" id="msgButtons"></div></dialog>
+<dialog id="receiptBox"><div class="paper"><svg width="48" height="48" aria-label="PrintCalc logo"><use href="#logo"/></svg><pre id="receiptText"></pre></div>
+  <button class="primary" style="width:100%;height:44px;margin-top:14px" onclick="this.closest('dialog').close()">Done</button></dialog>
+
+<script>
+// ===== Backend: same rules as PrintCalc.java; localStorage stands in for SQLite. =====
+// shortcut: data lives in this browser only (no server DB), move to a hosted DB if several devices must share it.
+const PAPERS = ["Short", "A4", "Long"];
+class PrintService {                       // ABSTRACTION + ENCAPSULATION (#name is private)
+  #name; constructor(name) { this.#name = name; }
+  get name() { return this.#name; }
+  pricePerPage(paper) { throw new Error("abstract"); }
+  costForPages(paper, pages) { if (pages <= 0) throw new Error("Enter a valid number of pages!"); return this.pricePerPage(paper) * pages; }
+  paperPrice(paper, s, a4, l) { const p = [s, a4, l][paper]; if (p === undefined) throw new Error("Choose a valid paper size!"); return p; }
+}
+// INHERITANCE + POLYMORPHISM: each service overrides pricePerPage.
+class BlackWhitePrinting extends PrintService { constructor() { super("Print B&W"); } pricePerPage(p) { return this.paperPrice(p, 3, 5, 7); } }
+class ColorPrinting      extends PrintService { constructor() { super("Print Color"); } pricePerPage(p) { return this.paperPrice(p, 5, 7, 10); } }
+class BlackWhiteXerox    extends PrintService { constructor() { super("Xerox B&W"); } pricePerPage(p) { return this.paperPrice(p, 2, 3, 5); } }
+class ColorXerox         extends PrintService { constructor() { super("Xerox Color"); } pricePerPage(p) { return this.paperPrice(p, 5, 6, 8); } }
+const SERVICES = [new BlackWhitePrinting(), new ColorPrinting(), new BlackWhiteXerox(), new ColorXerox()];
+
+class PrintCalc {
+  #order = [];
+  #db;
+  constructor() {
+    this.#db = JSON.parse(localStorage.getItem("printcalc") || "null") || { stock: { Short: 500, A4: 500, Long: 500 }, sales: [], nextId: 1 };
+  }
+  #save() { localStorage.setItem("printcalc", JSON.stringify(this.#db)); }
+  authenticate(u, p) { return u === "admin" && p === "admin123" ? "ADMIN" : u === "cashier" && p === "cashier123" ? "CASHIER" : "INVALID"; }
+  static pricePerPage(s, p) { return SERVICES[s].pricePerPage(p); }
+  getPaperCount(t) { return this.#db.stock[t]; }
+  addPaper(t, q) { if (!(q > 0)) throw new Error("Enter a valid quantity!"); this.#db.stock[t] += q; this.#save(); }
+  setPaperCount(t, n) { if (n < 0) throw new Error("Stock cannot be negative!"); this.#db.stock[t] = n; this.#save(); }
+  #sheetsInOrder(paper) { return this.#order.filter(i => i.paper === paper).reduce((a, i) => a + i.pages, 0); }
+  addOrderItem(s, p, pages) {
+    if (!(pages > 0)) throw new Error("Enter a valid number of pages!");
+    const svc = SERVICES[s], paper = PAPERS[p];
+    if (this.getPaperCount(paper) < this.#sheetsInOrder(paper) + pages) throw new Error(`Not enough ${paper} paper! (have ${this.getPaperCount(paper)})`);
+    const item = { service: svc.name, paper, pages, total: svc.costForPages(p, pages) };
+    this.#order.push(item); return { ...item };
+  }
+  orderItems() { return this.#order.map(i => ({ ...i })); }
+  orderTotal() { return this.#order.reduce((a, i) => a + i.total, 0); }
+  removeOrderItem(i) { if (i < 0 || i >= this.#order.length) throw new Error("Select an item to remove!"); this.#order.splice(i, 1); }
+  clearOrder() { this.#order = []; }
+  deleteSale(id) { const n = this.#db.sales.length; this.#db.sales = this.#db.sales.filter(s => s.id !== id); if (n === this.#db.sales.length) throw new Error("That sale no longer exists!"); this.#save(); }
+  todaySales() { return this.#db.sales.filter(s => s.date === today()); }
+  checkout(cash) {
+    if (!this.#order.length) throw new Error("No items in order!");
+    const total = this.orderTotal();
+    if (!Number.isFinite(cash)) throw new Error("Enter a valid cash amount!");
+    if (cash < total) throw new Error(`Insufficient cash! (Total: Php ${money(total)})`);
+    for (const i of this.#order) if (this.getPaperCount(i.paper) < this.#sheetsInOrder(i.paper)) throw new Error(`Not enough ${i.paper} paper for "${i.service}"!`);
+    const date = today(), time = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    // All items are written in one save, so a payment is recorded whole or not at all.
+    for (const i of this.#order) {
+      this.#db.stock[i.paper] -= i.pages;
+      this.#db.sales.push({ id: this.#db.nextId++, date, time, service: i.service, paper: i.paper, pages: i.pages, total: i.total });
+    }
+    this.#save();
+    return { date, time, total, cash, change: cash - total };
+  }
+  dailyReportCsv() {
+    const rows = this.todaySales(), sum = rows.reduce((a, s) => a + s.total, 0);
+    const lines = ["Date,Time,Service,Paper Type,Quantity,Total Price", ...rows.map(s => [s.date, s.time, s.service, s.paper, s.pages, money(s.total)].join(",")),
+      "", "Total Transactions," + rows.length, "Grand Total," + money(sum)];
+    return { name: `sales_${today()}.csv`, text: lines.join("\n") + "\n", count: rows.length, sum };
+  }
+}
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function money(n) { return n.toFixed(2); }
+
+// Self-check of the pricing rules (logs to console only if something is wrong).
+console.assert(SERVICES[0].costForPages(0, 10) === 30 && SERVICES[1].pricePerPage(2) === 10 && SERVICES[3].pricePerPage(1) === 6, "price table mismatch");
+
+// ===== UI =====
+const backend = new PrintCalc();
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+function show(id) { for (const s of ["login", "cashier", "admin"]) $(s).hidden = s !== id; }
+for (const [id, role] of [["cashier", "Cashier workspace"], ["admin", "Administration"]]) {
+  const bar = $("topbar").content.cloneNode(true);
+  bar.querySelector(".role").textContent = role;
+  bar.querySelector(".date").textContent = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  bar.querySelector(".logout").onclick = () => { show("login"); $("user").focus(); };
+  $(id).prepend(bar);
+}
+
+function message(title, text, buttons = [["OK", "primary", true]]) {
+  return new Promise(res => {
+    $("msgTitle").textContent = title; $("msgTitle").style.color = title === "Error" ? "var(--red)" : "var(--text)";
+    $("msgText").textContent = text;
+    $("msgButtons").replaceChildren(...buttons.map(([label, cls, value]) => el("button", { className: cls, textContent: label, onclick: () => { $("msgBox").close(); res(value); } })));
+    $("msgBox").showModal();
+  });
+}
+const ok = m => message("Success", m), err = m => message("Error", m);
+
+// login
+$("showPass").onchange = e => $("pass").type = e.target.checked ? "text" : "password";
+$("loginForm").onsubmit = e => {
+  e.preventDefault();
+  const role = backend.authenticate($("user").value.trim(), $("pass").value.trim());
+  $("loginErr").hidden = role !== "INVALID";
+  if (role === "INVALID") return;
+  $("loginForm").reset(); $("pass").type = "password";
+  if (role === "ADMIN") { refreshInventory(); refreshAdminSales(); show("admin"); } else { refreshCashierSales(); show("cashier"); }
+};
+
+// selectable row tables
+function fillTable(tbody, rows, emptyTitle, emptyHint, cols) {
+  tbody.replaceChildren();
+  if (!rows.length) { tbody.append(el("tr", {}, el("td", { colSpan: cols, className: "empty", innerHTML: `<b>${emptyTitle}</b>${emptyHint}` }))); return; }
+  rows.forEach(cells => {
+    const tr = el("tr", { tabIndex: 0 }, ...cells.map((c, i) => el("td", { textContent: c, className: i === cells.length - 1 ? "r" : "" })));
+    tr.onclick = tr.onfocus = () => { tbody.querySelectorAll(".sel").forEach(r => r.classList.remove("sel")); tr.classList.add("sel"); };
+    tbody.append(tr);
+  });
+}
+const selectedIndex = tbody => [...tbody.children].findIndex(r => r.classList.contains("sel"));
+
+// cashier
+let svc = 0, paper = 0;
+const svcLabels = ["Print / Black & white", "Print / Colored", "Xerox / Black & white", "Xerox / Colored"];
+const svcButtons = svcLabels.map((_, i) => el("button", { className: "choice", onclick: () => { svc = i; refreshPrice(); } }));
+const paperButtons = PAPERS.map((p, i) => el("button", { className: "choice", textContent: p, onclick: () => { paper = i; refreshPrice(); } }));
+$("services").append(...svcButtons); $("papers").append(...paperButtons);
+function refreshPrice() {
+  svcButtons.forEach((b, i) => { b.innerHTML = `<b>${svcLabels[i]}</b><br>Php ${money(PrintCalc.pricePerPage(i, paper))} / page`; b.setAttribute("aria-pressed", i === svc); });
+  paperButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === paper));
+  $("unit").textContent = `Php ${money(PrintCalc.pricePerPage(svc, paper))} / page`;
+}
+refreshPrice();
+const adjust = d => { const n = parseInt($("pages").value, 10); $("pages").value = Math.max(1, (n > 0 ? n : 1) + d); };
+$("minus").onclick = () => adjust(-1); $("plus").onclick = () => adjust(1);
+function refreshOrder() {
+  fillTable($("orderRows"), backend.orderItems().map(i => [i.service, i.paper, i.pages, "Php " + money(i.total)]),
+    "Your order starts here", "Choose a service above, then add it to your order.", 4);
+  $("orderTotal").textContent = "Total: Php " + money(backend.orderTotal());
+}
+refreshOrder();
+$("addItem").onclick = () => {
+  const raw = $("pages").value.trim();
+  if (!/^-?\d+$/.test(raw)) return err("Enter a valid number!");
+  try { backend.addOrderItem(svc, paper, +raw); $("pages").value = 1; refreshOrder(); } catch (x) { err(x.message); }
+};
+$("removeItem").onclick = () => { const i = selectedIndex($("orderRows")); if (i < 0 || backend.orderItems().length === 0) return err("Select an item to remove first."); backend.removeOrderItem(i); refreshOrder(); };
+$("clearOrder").onclick = () => { backend.clearOrder(); refreshOrder(); };
+$("checkout").onclick = () => {
+  if (!backend.orderItems().length) return err("No items in order!");
+  const raw = $("cash").value.trim(), cash = Number(raw);
+  if (raw === "" || Number.isNaN(cash)) return err("Please enter a valid cash amount!");
+  const items = backend.orderItems();
+  let pay; try { pay = backend.checkout(cash); } catch (x) { return err(x.message); }
+  showReceipt(pay, items);
+  backend.clearOrder(); refreshOrder(); $("cash").value = ""; refreshCashierSales();
+};
+function refreshCashierSales() {
+  const rows = backend.todaySales();
+  fillTable($("cashierSales"), rows.map(s => [s.time, s.service, s.paper, "Php " + money(s.total)]), "All set for your first sale", "Your completed orders appear here.", 4);
+  $("cashierTotal").textContent = "Total: Php " + money(rows.reduce((a, s) => a + s.total, 0));
+}
+function showReceipt({ date, time, total, cash, change }, items) {
+  const rule = "-".repeat(42), pad = (l, r, w) => l.padEnd(w) + " " + r.padStart(41 - w);
+  const center = t => " ".repeat(Math.max(0, Math.floor((42 - t.length) / 2))) + t;
+  $("receiptText").textContent = [center("PRINTCALC"), center("PRINTING SERVICES"), center("SALES RECEIPT"), "", `${date}  ${time}`, rule,
+    pad("ITEM / QUANTITY", "AMOUNT", 30), rule,
+    ...items.flatMap(i => [`${i.service} / ${i.paper}`, pad(`  ${i.pages} page(s)`, "Php " + money(i.total), 30)]), rule,
+    pad("TOTAL", "Php " + money(total), 22), pad("Cash received", "Php " + money(cash), 22), pad("CHANGE", "Php " + money(change), 22), rule,
+    center("Thank you for your order!"), center("Please come again.")].join("\n");
+  $("receiptBox").showModal();
+}
+
+// admin
+document.querySelectorAll("[data-tab]").forEach(t => t.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b === t));
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
+  if (t.dataset.tab === "inv") refreshInventory(); else if (t.dataset.tab === "sales") refreshAdminSales();
+});
+document.querySelectorAll(".price").forEach(card => {
+  card.innerHTML = "<h2>Service pricing / Php per page</h2>" + ["Printing", "Xerox"].map((g, gi) =>
+    `<h3>${g}</h3><table><thead><tr><th>Paper size</th><th>Black &amp; white</th><th class="r">Colored</th></tr></thead><tbody>` +
+    PAPERS.map((p, pi) => `<tr><td>${p}</td><td>${money(PrintCalc.pricePerPage(gi * 2, pi))}</td><td class="r">${money(PrintCalc.pricePerPage(gi * 2 + 1, pi))}</td></tr>`).join("") +
+    "</tbody></table>").join("");
+});
+const SIZES = { Short: "Short  (8.5 x 11)", A4: "A4  (8.27 x 11.69)", Long: "Long  (8.5 x 13)" };
+function refreshInventory() {
+  $("stockRows").replaceChildren(...PAPERS.map(p => {
+    const n = backend.getPaperCount(p);
+    return el("div", { className: "stock" }, el("span", { textContent: SIZES[p], style: "white-space:pre" }), el("b", { textContent: n, className: n > 200 ? "ok" : n > 50 ? "low" : "crit" }));
+  }));
+}
+const wholeNumber = s => /^-?\d+$/.test(s.trim()) ? parseInt(s, 10) : NaN;
+$("addPaper").onclick = () => {
+  const q = wholeNumber($("restockQty").value), t = $("restockPaper").value;
+  if (Number.isNaN(q)) return err("Enter a number!");
+  if (q <= 0) return err("Enter a valid quantity!");
+  backend.addPaper(t, q); refreshInventory(); $("restockQty").value = ""; ok(`Added ${q} sheets of ${t} paper!`);
+};
+$("setPaper").onclick = () => {
+  const n = wholeNumber($("setQty").value), t = $("restockPaper").value;
+  if (Number.isNaN(n)) return err("Enter a number!");
+  try { backend.setPaperCount(t, n); refreshInventory(); $("setQty").value = ""; ok(`${t} paper is now ${n} sheets.`); } catch (x) { err(x.message); }
+};
+let adminIds = [];
+function refreshAdminSales() {
+  const rows = backend.todaySales(); adminIds = rows.map(s => s.id);
+  fillTable($("adminSales"), rows.map((s, i) => [i + 1, s.time, s.service, s.paper, s.pages, money(s.total)]), "A fresh start for today", "Completed payments will appear here.", 6);
+  $("adminCount").textContent = "Transactions: " + rows.length;
+  $("adminTotal").textContent = "Total: Php " + money(rows.reduce((a, s) => a + s.total, 0));
+}
+$("deleteSale").onclick = async () => {
+  const i = selectedIndex($("adminSales"));
+  if (i < 0 || !adminIds.length) return err("Select a sale to delete first.");
+  if (!await message("Delete sale", "Delete this sale? Stock will not change.", [["No", "soft", false], ["Yes", "danger", true]])) return;
+  try { backend.deleteSale(adminIds[i]); } catch (x) { return err(x.message); }
+  refreshAdminSales();
+};
+$("csv").onclick = () => {
+  const r = backend.dailyReportCsv();
+  const a = el("a", { href: URL.createObjectURL(new Blob([r.text], { type: "text/csv" })), download: r.name });
+  a.click(); URL.revokeObjectURL(a.href);
+  ok(`Saved ${r.name} (${r.count} transactions, Php ${money(r.sum)})`);
+};
+</script>
+</body>
+</html>
